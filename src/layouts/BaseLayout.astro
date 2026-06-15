@@ -1,0 +1,247 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Render WebSite + WebApplication JSON-LD (home page only). */
+  home?: boolean;
+}
+
+const { title, description, home = false } = Astro.props;
+
+const path = Astro.url.pathname;
+const canonical = new URL(
+  path.endsWith('/') || path.includes('.') ? path : `${path}/`,
+  Astro.site,
+).href;
+
+const websiteJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'Free Image Format Converter',
+  url: Astro.site?.href,
+  applicationCategory: 'UtilitiesApplication',
+  operatingSystem: 'Any',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description:
+    'Free private image converter: HEIC, WebP, AVIF, PNG, JPG, GIF, BMP, SVG and ICO, converted entirely in your browser with no upload.',
+};
+
+const navLinks = [
+  { href: '/heic-to-jpg/', label: 'HEIC to JPG' },
+  { href: '/webp-to-png/', label: 'WebP to PNG' },
+  { href: '/png-to-jpg/', label: 'PNG to JPG' },
+  { href: '/image-converters/', label: 'All converters' },
+];
+
+const footerPopular = [
+  { href: '/heic-to-jpg/', label: 'HEIC to JPG' },
+  { href: '/heic-to-png/', label: 'HEIC to PNG' },
+  { href: '/webp-to-jpg/', label: 'WebP to JPG' },
+  { href: '/webp-to-png/', label: 'WebP to PNG' },
+  { href: '/avif-to-jpg/', label: 'AVIF to JPG' },
+  { href: '/png-to-jpg/', label: 'PNG to JPG' },
+  { href: '/jpg-to-png/', label: 'JPG to PNG' },
+  { href: '/png-to-ico/', label: 'PNG to ICO' },
+  { href: '/svg-to-png/', label: 'SVG to PNG' },
+  { href: '/jpeg-to-jpg/', label: 'JPEG to JPG' },
+];
+
+const year = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Free Image Format Converter" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <script is:inline>
+      (function () {
+        try {
+          var theme =
+            localStorage.getItem('fifc-theme') ||
+            (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          document.documentElement.dataset.theme = theme;
+        } catch (e) {
+          document.documentElement.dataset.theme = 'light';
+        }
+      })();
+    </script>
+    {home && <script type="application/ld+json" set:html={JSON.stringify(websiteJsonLd)} />}
+  </head>
+  <body>
+    <a
+      href="#main"
+      class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-canvas"
+    >
+      Skip to content
+    </a>
+
+    <header class="sticky top-0 z-40 border-b border-hairline-soft bg-canvas">
+      <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:h-20">
+        <a href="/" class="flex items-center gap-2 text-base font-bold tracking-tight sm:text-lg" translate="no">
+          <svg class="size-7 text-primary" aria-hidden="true" viewBox="0 0 32 32" fill="none">
+            <rect x="2" y="2" width="28" height="28" rx="8" fill="currentColor"></rect>
+            <path d="M9 20l4-5 3 3.5L19 15l4 5H9z" fill="#fff"></path>
+            <circle cx="12" cy="11" r="2" fill="#fff"></circle>
+          </svg>
+          <span class="max-[360px]:hidden">Image Format Converter</span>
+        </a>
+        <nav aria-label="Primary" class="max-md:hidden">
+          <ul class="flex items-center gap-1">
+            {
+              navLinks.map((l) => (
+                <li>
+                  <a class="block rounded-full px-3.5 py-2 text-base font-semibold transition-colors hover:bg-soft" href={l.href}>
+                    {l.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+        <div class="flex items-center gap-2">
+          <button
+            id="theme-toggle"
+            type="button"
+            aria-label="Toggle dark mode"
+            class="flex size-10 items-center justify-center rounded-full bg-strong transition-colors hover:bg-hairline-soft"
+          >
+            <svg class="icon-moon size-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <svg class="icon-sun size-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+            </svg>
+          </button>
+          <button
+            id="menu-toggle"
+            type="button"
+            aria-label="Open menu"
+            aria-expanded="false"
+            aria-controls="mobile-menu"
+            class="flex size-10 items-center justify-center rounded-full bg-strong transition-colors hover:bg-hairline-soft md:hidden"
+          >
+            <svg class="size-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M4 7h16M4 12h16M4 17h16"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <nav id="mobile-menu" aria-label="Mobile" hidden class="border-t border-hairline-soft md:hidden">
+        <ul class="mx-auto max-w-6xl px-4 py-2">
+          {
+            navLinks.map((l) => (
+              <li>
+                <a class="block rounded-sm px-2 py-3 text-base font-semibold hover:bg-soft" href={l.href}>
+                  {l.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main" class="mx-auto max-w-6xl px-4">
+      <slot />
+    </main>
+
+    <footer class="mt-20 border-t border-hairline-soft sm:mt-24">
+      <div class="mx-auto max-w-6xl px-4 py-12">
+        <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <h2 class="text-base font-semibold">Popular conversions</h2>
+            <ul class="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+              {
+                footerPopular.map((l) => (
+                  <li>
+                    <a class="text-body hover:underline" href={l.href}>{l.label}</a>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+          <div>
+            <h2 class="text-base font-semibold">Why this converter</h2>
+            <ul class="mt-4 space-y-2 text-sm text-body">
+              <li>Files never leave your device</li>
+              <li>No sign-up, no file limits, no watermarks</li>
+              <li>Batch convert and download as ZIP</li>
+              <li>Works offline once the page is loaded</li>
+            </ul>
+          </div>
+          <div>
+            <h2 class="text-base font-semibold">Site</h2>
+            <ul class="mt-4 space-y-2 text-sm">
+              <li><a class="text-body hover:underline" href="/image-converters/">All converters</a></li>
+              <li><a class="text-body hover:underline" href="/about/">About</a></li>
+              <li><a class="text-body hover:underline" href="/privacy-policy/">Privacy policy</a></li>
+              <li><a class="text-body hover:underline" href="/contact/">Contact</a></li>
+            </ul>
+          </div>
+        </div>
+        <p class="mt-10 border-t border-hairline-soft pt-6 text-[13px] text-muted">
+          © {year} freeimageformatconverter.com · All conversions run locally in your browser; we
+          never receive, store, or see your files.
+        </p>
+      </div>
+    </footer>
+
+    <style>
+      html[data-theme='dark'] .icon-sun {
+        display: block;
+      }
+      html[data-theme='dark'] .icon-moon {
+        display: none;
+      }
+      html:not([data-theme='dark']) .icon-sun {
+        display: none;
+      }
+    </style>
+
+    <script>
+      const themeBtn = document.getElementById('theme-toggle');
+      const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+      function syncThemeMeta() {
+        if (themeMeta)
+          themeMeta.content =
+            document.documentElement.dataset.theme === 'dark' ? '#161616' : '#ffffff';
+      }
+      syncThemeMeta();
+      themeBtn?.addEventListener('click', () => {
+        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        try {
+          localStorage.setItem('fifc-theme', next);
+        } catch {
+          /* private mode */
+        }
+        syncThemeMeta();
+      });
+
+      const menuBtn = document.getElementById('menu-toggle');
+      const menu = document.getElementById('mobile-menu');
+      menuBtn?.addEventListener('click', () => {
+        const open = menu!.hidden;
+        menu!.hidden = !open;
+        menuBtn.setAttribute('aria-expanded', String(open));
+        menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      });
+    </script>
+  </body>
+</html>

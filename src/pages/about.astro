@@ -1,0 +1,38 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const title = 'About | Free Image Format Converter';
+const description =
+  'How freeimageformatconverter.com works: a free image converter that runs entirely in your browser, so your files are never uploaded anywhere.';
+---
+
+<BaseLayout title={title} description={description}>
+  <section class="mx-auto max-w-3xl pt-12 sm:pt-16">
+    <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">About this converter</h1>
+    <p class="mt-6 text-base leading-relaxed sm:text-lg">
+      Free Image Format Converter exists because of one uncomfortable fact: when you use a
+      typical online converter, you are handing your photos to a stranger's server and trusting
+      a promise that they will be deleted.
+    </p>
+    <p class="mt-4 text-base leading-relaxed text-body">
+      This site takes a different approach. The conversion engine runs inside your browser,
+      on your own device, using the same decoding and encoding capabilities your browser already
+      has (plus a small WebAssembly decoder for Apple's HEIC format). Nothing is uploaded. There
+      is no server that could store, leak, or train on your images, because the server only
+      delivers this page; it never sees a single file.
+    </p>
+    <h2 class="mt-10 text-2xl font-bold tracking-tight">What it supports</h2>
+    <p class="mt-4 text-base leading-relaxed text-body">
+      Inputs: HEIC, HEIF, WebP, AVIF, PNG, JPG/JPEG, GIF, BMP, SVG, and ICO. Outputs: JPG, PNG,
+      WebP, BMP, and ICO. Batch conversion is unlimited, results can be downloaded as a single
+      ZIP, and there is a quality control for the lossy formats.
+    </p>
+    <h2 class="mt-10 text-2xl font-bold tracking-tight">Independence</h2>
+    <p class="mt-4 text-base leading-relaxed text-body">
+      This is an independent project. It is not affiliated with Apple, Google, Adobe, or any
+      format vendor. The site is free to use and supported by a small amount of advertising,
+      which never requires access to your files. Found a bug or a format we should add?
+      <a href="/contact/" class="font-semibold underline underline-offset-4">Tell us</a>.
+    </p>
+  </section>
+</BaseLayout>

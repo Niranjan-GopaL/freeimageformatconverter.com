@@ -1,0 +1,28 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const title = 'Contact | Free Image Format Converter';
+const description =
+  'Contact freeimageformatconverter.com to report a bug, request a format, or ask a question.';
+---
+
+<BaseLayout title={title} description={description}>
+  <section class="mx-auto max-w-3xl pt-12 sm:pt-16">
+    <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Contact</h1>
+    <p class="mt-6 text-base leading-relaxed sm:text-lg">
+      Found a file that will not convert? Want another format supported? We read everything.
+    </p>
+    <p class="mt-4 text-base leading-relaxed text-body">
+      Email us at
+      <a href="mailto:contact@freeimageformatconverter.com" class="font-semibold underline underline-offset-4">
+        contact@freeimageformatconverter.com</a>
+      and mention which conversion you were using; it makes fixes much faster. Please do not
+      attach private photos. If a specific file fails, describing its source (for example
+      "iPhone 15 HEIC" or "screenshot WebP") is usually enough for us to reproduce it.
+    </p>
+    <p class="mt-4 text-base leading-relaxed text-body">
+      For privacy questions, see our
+      <a href="/privacy-policy/" class="font-semibold underline underline-offset-4">privacy policy</a>.
+    </p>
+  </section>
+</BaseLayout>

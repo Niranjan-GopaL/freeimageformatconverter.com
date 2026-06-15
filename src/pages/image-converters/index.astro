@@ -1,0 +1,49 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { FORMATS, INPUT_IDS, allPairs } from '../../lib/formats';
+
+const title = 'All Image Converters: Every Format Pair, Free and Private';
+const description =
+  'Every image conversion on this site in one place: HEIC, WebP, AVIF, PNG, JPG, GIF, BMP, SVG and ICO. All free, all running privately in your browser with no upload.';
+
+const pairs = allPairs();
+const groups = INPUT_IDS.map((id) => ({
+  format: FORMATS[id],
+  pairs: pairs.filter((p) => p.from.id === id),
+}));
+---
+
+<BaseLayout title={title} description={description}>
+  <section class="pt-10 sm:pt-14">
+    <h1 class="text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+      All image converters
+    </h1>
+    <p class="mt-4 max-w-3xl text-base text-body sm:text-lg">
+      {pairs.length} format conversions, all free and all running entirely in your browser:
+      no upload, no sign-up, no limits. Pick a conversion below, or use the
+      <a href="/" class="font-semibold underline underline-offset-4">universal converter</a>
+      and mix formats in one batch.
+    </p>
+  </section>
+
+  {
+    groups.map((g) => (
+      <section class="mt-12" aria-label={`Convert ${g.format.name}`}>
+        <h2 class="text-xl font-bold tracking-tight">Convert {g.format.name} ({g.format.longName})</h2>
+        <p class="mt-2 max-w-3xl text-sm leading-relaxed text-body">{g.format.why}</p>
+        <ul class="mt-4 flex flex-wrap gap-2">
+          {g.pairs.map((p) => (
+            <li>
+              <a
+                href={`/${p.slug}/`}
+                class="block rounded-full border border-hairline px-3.5 py-2 text-sm font-medium transition-colors hover:bg-soft"
+              >
+                {p.from.name} to {p.to.name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</BaseLayout>

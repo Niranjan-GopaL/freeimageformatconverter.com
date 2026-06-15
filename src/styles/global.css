@@ -1,0 +1,102 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+/*
+ * Airbnb-derived design system (see DESIGN.md): white canvas, #222 ink, a
+ * single Rausch accent, soft radii, one shadow tier. Airbnb has no dark mode,
+ * so the dark palette is derived: near-black surfaces, softened ink, the
+ * Rausch accent kept as-is (it reads well on dark).
+ */
+@custom-variant dark (&:where(html[data-theme='dark'], html[data-theme='dark'] *));
+
+:root {
+  --t-canvas: #ffffff;
+  --t-ink: #222222;
+  --t-body: #3f3f3f;
+  --t-muted: #6a6a6a;
+  --t-hairline: #dddddd;
+  --t-hairline-soft: #ebebeb;
+  --t-surface-soft: #f7f7f7;
+  --t-surface-strong: #f2f2f2;
+  --t-primary: #ff385c;
+  --t-primary-active: #e00b41;
+  --t-primary-soft: #fff0f3;
+  --t-on-primary: #ffffff;
+  --t-success: #1d7a37;
+  --t-error: #c13515;
+  --t-scrim: rgba(0, 0, 0, 0.5);
+}
+
+html[data-theme='dark'] {
+  --t-canvas: #161616;
+  --t-ink: #ebebeb;
+  --t-body: #c9c9c9;
+  --t-muted: #9a9a9a;
+  --t-hairline: #3a3a3a;
+  --t-hairline-soft: #2a2a2a;
+  --t-surface-soft: #1f1f1f;
+  --t-surface-strong: #282828;
+  --t-primary: #ff5c79;
+  --t-primary-active: #ff3a60;
+  --t-primary-soft: #34191f;
+  --t-on-primary: #ffffff;
+  --t-success: #4cc06a;
+  --t-error: #ff7a64;
+  --t-scrim: rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
+}
+
+@theme {
+  --font-sans: 'Inter Variable', Circular, -apple-system, system-ui, Roboto, 'Helvetica Neue', sans-serif;
+
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 32px;
+
+  --shadow-card:
+    rgba(0, 0, 0, 0.02) 0 0 0 1px, rgba(0, 0, 0, 0.04) 0 2px 6px 0, rgba(0, 0, 0, 0.1) 0 4px 8px 0;
+}
+
+@theme inline {
+  --color-canvas: var(--t-canvas);
+  --color-ink: var(--t-ink);
+  --color-body: var(--t-body);
+  --color-muted: var(--t-muted);
+  --color-hairline: var(--t-hairline);
+  --color-hairline-soft: var(--t-hairline-soft);
+  --color-soft: var(--t-surface-soft);
+  --color-strong: var(--t-surface-strong);
+  --color-primary: var(--t-primary);
+  --color-primary-active: var(--t-primary-active);
+  --color-primary-soft: var(--t-primary-soft);
+  --color-on-primary: var(--t-on-primary);
+  --color-success: var(--t-success);
+  --color-error: var(--t-error);
+}
+
+html {
+  scroll-behavior: smooth;
+  @media (prefers-reduced-motion: reduce) {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--t-canvas);
+  color: var(--t-ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--t-primary);
+  color: var(--t-on-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--t-ink);
+  outline-offset: 2px;
+}

@@ -1,0 +1,329 @@
+---
+import { FORMATS, TARGET_IDS, acceptFor } from '../lib/formats';
+
+interface Props {
+  /** Restrict the picker / copy to this input format (page preset). */
+  from?: string;
+  /** Preselected output format. */
+  to?: string;
+}
+
+const { from, to = 'jpg' } = Astro.props;
+const fromFormat = from ? FORMATS[from] : undefined;
+const accept = acceptFor(fromFormat);
+const dropLabel = fromFormat ? `${fromFormat.name} files` : 'images';
+---
+
+<section
+  id="converter"
+  class="scroll-mt-24 rounded-lg border border-hairline bg-canvas shadow-card"
+  data-from={from ?? ''}
+  data-to={to}
+  aria-label="Image converter"
+>
+  <!-- Dropzone -->
+  <label
+    id="cv-drop"
+    class="group m-4 flex min-h-44 cursor-pointer flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-hairline bg-soft px-6 py-10 text-center transition-colors hover:border-primary sm:m-6 sm:min-h-52"
+  >
+    <input id="cv-input" type="file" multiple accept={accept} class="sr-only" />
+    <svg class="size-9 text-muted transition-colors group-hover:text-primary" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+      <path d="M17 8l-5-5-5 5"></path>
+      <path d="M12 3v12"></path>
+    </svg>
+    <span class="text-base font-semibold sm:text-lg">
+      Drag &amp; drop {dropLabel} here
+    </span>
+    <span class="text-sm text-muted">or click to browse. Pasting works too. No file limits.</span>
+    <span class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-canvas px-3 py-1 text-xs font-semibold text-success shadow-card">
+      <svg class="size-3.5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+      </svg>
+      Files never leave your device
+    </span>
+  </label>
+
+  <!-- Controls -->
+  <div class="flex flex-wrap items-end gap-x-5 gap-y-4 border-t border-hairline-soft px-4 py-4 sm:px-6">
+    <div>
+      <label for="cv-target" class="mb-1.5 block text-xs font-semibold text-muted">Convert to</label>
+      <select
+        id="cv-target"
+        class="h-12 rounded-sm border border-hairline bg-canvas px-3 pr-8 text-base font-medium text-ink focus:border-ink focus:outline-none"
+      >
+        {TARGET_IDS.map((id) => (
+          <option value={id} selected={id === to}>{FORMATS[id].name}</option>
+        ))}
+      </select>
+    </div>
+    <div id="cv-quality-wrap">
+      <label for="cv-quality" class="mb-1.5 block text-xs font-semibold text-muted">
+        Quality: <span id="cv-quality-val">90</span>%
+      </label>
+      <input
+        id="cv-quality"
+        type="range"
+        min="40"
+        max="100"
+        value="90"
+        class="h-12 w-36 accent-primary sm:w-44"
+      />
+    </div>
+    <div class="ml-auto flex flex-wrap gap-2.5">
+      <button
+        id="cv-clear"
+        type="button"
+        hidden
+        class="h-12 rounded-sm border border-hairline px-5 text-base font-medium transition-colors hover:bg-soft"
+      >
+        Clear
+      </button>
+      <button
+        id="cv-convert"
+        type="button"
+        hidden
+        class="h-12 rounded-sm bg-primary px-6 text-base font-medium text-on-primary transition-colors hover:bg-primary-active disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        Convert all
+      </button>
+      <button
+        id="cv-zip"
+        type="button"
+        hidden
+        class="h-12 rounded-sm bg-ink px-6 text-base font-medium text-canvas transition-opacity hover:opacity-85"
+      >
+        Download all (.zip)
+      </button>
+    </div>
+  </div>
+
+  <!-- Queue -->
+  <p id="cv-status" aria-live="polite" class="sr-only"></p>
+  <ul id="cv-list" class="border-t border-hairline-soft empty:hidden"></ul>
+</section>
+
+<template id="cv-row-template">
+  <li class="flex items-center gap-3 border-b border-hairline-soft px-4 py-3 last:border-b-0 sm:px-6">
+    <img class="cv-thumb size-11 shrink-0 rounded-xs bg-soft object-cover" alt="" width="44" height="44" />
+    <div class="min-w-0 flex-1">
+      <p class="cv-name truncate text-sm font-medium"></p>
+      <p class="cv-meta text-xs text-muted"></p>
+    </div>
+    <a
+      class="cv-download hidden h-10 shrink-0 items-center rounded-sm bg-primary px-4 text-sm font-medium text-on-primary transition-colors hover:bg-primary-active"
+      download
+    >
+      Download
+    </a>
+    <button
+      type="button"
+      class="cv-remove flex size-9 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-soft hover:text-ink"
+      aria-label="Remove file"
+    >
+      <svg class="size-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M6 6l12 12M18 6L6 18"></path>
+      </svg>
+    </button>
+  </li>
+</template>
+
+<script>
+  import { decodeFile, encodeBitmap, outputName, TARGETS } from '../lib/convert-client';
+
+  const root = document.getElementById('converter')!;
+  const presetFrom = root.dataset.from || '';
+  const input = document.getElementById('cv-input') as HTMLInputElement;
+  const drop = document.getElementById('cv-drop')!;
+  const list = document.getElementById('cv-list') as HTMLUListElement;
+  const template = document.getElementById('cv-row-template') as HTMLTemplateElement;
+  const targetSel = document.getElementById('cv-target') as HTMLSelectElement;
+  const qualityEl = document.getElementById('cv-quality') as HTMLInputElement;
+  const qualityVal = document.getElementById('cv-quality-val')!;
+  const qualityWrap = document.getElementById('cv-quality-wrap')!;
+  const convertBtn = document.getElementById('cv-convert') as HTMLButtonElement;
+  const clearBtn = document.getElementById('cv-clear') as HTMLButtonElement;
+  const zipBtn = document.getElementById('cv-zip') as HTMLButtonElement;
+  const statusEl = document.getElementById('cv-status')!;
+
+  interface Item {
+    id: number;
+    file: File;
+    row: HTMLLIElement;
+    blob?: Blob;
+    outName?: string;
+    state: 'queued' | 'working' | 'done' | 'error';
+  }
+  let items: Item[] = [];
+  let nextId = 1;
+  let running = false;
+
+  const fmtBytes = (n: number) =>
+    n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`;
+
+  function syncControls() {
+    const lossy = targetSel.value === 'jpg' || targetSel.value === 'jpeg' || targetSel.value === 'webp';
+    qualityWrap.hidden = !lossy;
+    const queued = items.some((i) => i.state === 'queued');
+    const done = items.filter((i) => i.state === 'done');
+    convertBtn.hidden = !queued;
+    convertBtn.textContent = done.length ? `Re-convert ${items.length > 1 ? 'all' : ''}`.trim() : 'Convert all';
+    clearBtn.hidden = items.length === 0;
+    zipBtn.hidden = done.length < 2;
+  }
+
+  function meta(item: Item, text: string, isError = false) {
+    const el = item.row.querySelector('.cv-meta') as HTMLElement;
+    el.textContent = text;
+    el.classList.toggle('text-error', isError);
+    el.classList.toggle('text-muted', !isError);
+  }
+
+  function addFiles(files: Iterable<File>) {
+    for (const file of files) {
+      if (!file || !file.size) continue;
+      const row = (template.content.cloneNode(true) as DocumentFragment).querySelector('li')!;
+      const item: Item = { id: nextId++, file, row, state: 'queued' };
+      (row.querySelector('.cv-name') as HTMLElement).textContent = file.name;
+      meta(item, `${fmtBytes(file.size)} · queued`);
+      const thumb = row.querySelector('.cv-thumb') as HTMLImageElement;
+      if (/^image\/(jpeg|png|webp|gif|bmp|svg)/.test(file.type)) {
+        thumb.src = URL.createObjectURL(file);
+      } else {
+        thumb.style.visibility = 'hidden';
+      }
+      (row.querySelector('.cv-remove') as HTMLButtonElement).addEventListener('click', () => {
+        items = items.filter((i) => i !== item);
+        row.remove();
+        syncControls();
+      });
+      list.appendChild(row);
+      items.push(item);
+    }
+    syncControls();
+    void convertQueued();
+  }
+
+  async function convertQueued() {
+    if (running) return;
+    running = true;
+    convertBtn.disabled = true;
+    const target = TARGETS[targetSel.value];
+    const quality = Number(qualityEl.value) / 100;
+    for (const item of items) {
+      if (item.state !== 'queued') continue;
+      item.state = 'working';
+      meta(item, 'Converting…');
+      statusEl.textContent = `Converting ${item.file.name}`;
+      try {
+        const bitmap = await decodeFile(item.file);
+        const blob = await encodeBitmap(bitmap, target.id, quality);
+        bitmap.close?.();
+        item.blob = blob;
+        item.outName = outputName(item.file.name, target.ext);
+        item.state = 'done';
+        meta(item, `${fmtBytes(item.file.size)} → ${fmtBytes(blob.size)} ${target.ext.toUpperCase()}`);
+        const dl = item.row.querySelector('.cv-download') as HTMLAnchorElement;
+        dl.href = URL.createObjectURL(blob);
+        dl.download = item.outName;
+        dl.classList.remove('hidden');
+        dl.classList.add('inline-flex');
+      } catch (err) {
+        item.state = 'error';
+        meta(item, err instanceof Error ? err.message : 'Conversion failed.', true);
+      }
+    }
+    statusEl.textContent = 'All conversions finished.';
+    running = false;
+    convertBtn.disabled = false;
+    syncControls();
+  }
+
+  function requeueAll() {
+    for (const item of items) {
+      if (item.state === 'done' || item.state === 'error') {
+        item.state = 'queued';
+        meta(item, `${fmtBytes(item.file.size)} · queued`);
+        const dl = item.row.querySelector('.cv-download') as HTMLAnchorElement;
+        dl.classList.add('hidden');
+        dl.classList.remove('inline-flex');
+      }
+    }
+    syncControls();
+  }
+
+  /* Inputs: picker, drag/drop, paste */
+  input.addEventListener('change', () => {
+    if (input.files) addFiles(input.files);
+    input.value = '';
+  });
+  for (const ev of ['dragover', 'dragenter']) {
+    drop.addEventListener(ev, (e) => {
+      e.preventDefault();
+      drop.classList.add('border-primary', 'bg-primary-soft');
+    });
+  }
+  for (const ev of ['dragleave', 'drop']) {
+    drop.addEventListener(ev, (e) => {
+      e.preventDefault();
+      drop.classList.remove('border-primary', 'bg-primary-soft');
+    });
+  }
+  drop.addEventListener('drop', (e) => {
+    const files = (e as DragEvent).dataTransfer?.files;
+    if (files?.length) addFiles(files);
+  });
+  document.addEventListener('paste', (e) => {
+    const files = Array.from(e.clipboardData?.files ?? []);
+    if (files.length) addFiles(files);
+  });
+
+  /* Controls */
+  qualityEl.addEventListener('input', () => {
+    qualityVal.textContent = qualityEl.value;
+    requeueAll();
+  });
+  targetSel.addEventListener('change', requeueAll);
+  convertBtn.addEventListener('click', () => void convertQueued());
+  clearBtn.addEventListener('click', () => {
+    items = [];
+    list.replaceChildren();
+    syncControls();
+  });
+  zipBtn.addEventListener('click', async () => {
+    const done = items.filter((i) => i.state === 'done' && i.blob);
+    if (!done.length) return;
+    zipBtn.disabled = true;
+    zipBtn.textContent = 'Zipping…';
+    try {
+      const { zipSync } = await import('fflate');
+      const entries: Record<string, Uint8Array> = {};
+      const used = new Set<string>();
+      for (const item of done) {
+        let name = item.outName!;
+        let n = 1;
+        while (used.has(name)) name = item.outName!.replace(/(\.[^.]+)$/, `-${++n}$1`);
+        used.add(name);
+        entries[name] = new Uint8Array(await item.blob!.arrayBuffer());
+      }
+      // Images are already compressed; store instead of deflating.
+      const zipped = zipSync(entries, { level: 0 });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([zipped], { type: 'application/zip' }));
+      a.download = 'converted-images.zip';
+      a.click();
+    } finally {
+      zipBtn.disabled = false;
+      zipBtn.textContent = 'Download all (.zip)';
+    }
+  });
+
+  // If the page preset includes a source format, hint at HEIC early so the
+  // first conversion doesn't pay the WASM load mid-click.
+  if (presetFrom === 'heic' || presetFrom === 'heif') {
+    import('heic-to').catch(() => {});
+  }
+
+  syncControls();
+</script>
