@@ -1,0 +1,53 @@
+name: Deploy preview to GitHub Pages
+
+# Temporary hosting while testing, before the real domain is bought. The build
+# is published under /freeimageformatconverter.com/ and is kept out of search:
+#   - GITHUB_PAGES=true makes every page emit <meta name="robots" noindex>
+#   - this workflow overwrites robots.txt with Disallow: /
+#   - canonical + hreflang on every page already point at the real domain
+# So even if the preview is shared for a week, it cannot create a duplicate.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build (GitHub Pages preview)
+        run: npm run build
+        env:
+          GITHUB_PAGES: 'true'
+      - name: Block crawlers on the preview deploy
+        run: |
+          printf 'User-agent: *\nDisallow: /\n' > dist/robots.txt
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,148 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Converter from '../Converter.astro';
+import { FORMATS, INPUT_IDS, allPairs, formatCopy } from '../../lib/formats';
+import { type Locale, t, localizedUrl } from '../../lib/i18n';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const m = t(locale).home;
+const toWord = t(locale).toWord;
+
+const pairs = allPairs();
+const popularSlugs = [
+  'heic-to-jpg', 'webp-to-png', 'webp-to-jpg', 'heic-to-png',
+  'png-to-jpg', 'jpg-to-png', 'avif-to-jpg', 'png-to-ico',
+  'svg-to-png', 'jpeg-to-jpg', 'png-to-webp', 'jpg-to-webp',
+];
+const popular = popularSlugs.map((s) => pairs.find((p) => p.slug === s)!).filter(Boolean);
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: m.faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout title={m.metaTitle} description={m.metaDescription} locale={locale} path="/" home>
+  <!-- Hero -->
+  <section class="pt-10 text-center sm:pt-16">
+    <h1 class="mx-auto max-w-3xl text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+      {m.heroH1}
+    </h1>
+    <p class="mx-auto mt-4 max-w-2xl text-base text-body sm:text-lg">{m.heroSub}</p>
+  </section>
+
+  <!-- Converter -->
+  <div class="mt-8 sm:mt-10">
+    <Converter locale={locale} />
+  </div>
+
+  <!-- Trust -->
+  <section class="mt-16 sm:mt-20" aria-labelledby="why-heading">
+    <h2 id="why-heading" class="text-2xl font-bold tracking-tight">{m.trustHeading}</h2>
+    <div class="mt-6 grid gap-4 sm:grid-cols-2">
+      {
+        m.trust.map((tc) => (
+          <div class="rounded-md border border-hairline-soft bg-soft p-5 sm:p-6">
+            <h3 class="text-base font-semibold">{tc.h}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-body">{tc.p}</p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- Popular conversions -->
+  <section class="mt-16 sm:mt-20" aria-labelledby="popular-heading">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 id="popular-heading" class="text-2xl font-bold tracking-tight">{m.popularHeading}</h2>
+      <a href={localizedUrl(locale, '/image-converters/')} class="text-sm font-semibold underline underline-offset-4">
+        {m.allN(pairs.length)}
+      </a>
+    </div>
+    <ul class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      {
+        popular.map((p) => (
+          <li>
+            <a
+              href={localizedUrl(locale, `/${p.slug}/`)}
+              class="block rounded-md border border-hairline p-4 text-base font-semibold transition-shadow hover:shadow-card"
+            >
+              {p.from.name}
+              <span class="px-1 text-muted" aria-hidden="true">→</span>
+              {p.to.name}
+              <span class="mt-1 block text-xs font-normal text-muted">
+                {formatCopy(locale, p.from.id).longName} {toWord} {p.to.name}
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <!-- How it works -->
+  <section class="mt-16 sm:mt-20" aria-labelledby="how-heading">
+    <h2 id="how-heading" class="text-2xl font-bold tracking-tight">{m.howHeading}</h2>
+    <ol class="mt-6 grid gap-4 sm:grid-cols-3">
+      {
+        m.how.map((s, i) => (
+          <li class="rounded-md border border-hairline-soft p-5">
+            <span class="flex size-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-on-primary">
+              {i + 1}
+            </span>
+            <h3 class="mt-3 text-base font-semibold">{s.h}</h3>
+            <p class="mt-1.5 text-sm leading-relaxed text-body">{s.p}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <!-- Format guide -->
+  <section class="mt-16 sm:mt-20" aria-labelledby="formats-heading">
+    <h2 id="formats-heading" class="text-2xl font-bold tracking-tight">{m.formatsHeading}</h2>
+    <div class="mt-6 grid gap-x-10 gap-y-8 sm:grid-cols-2">
+      {
+        INPUT_IDS.map((id) => {
+          const c = formatCopy(locale, id);
+          return (
+            <div>
+              <h3 class="text-base font-semibold">{FORMATS[id].name} ({c.longName})</h3>
+              <p class="mt-1.5 text-sm leading-relaxed text-body">{c.blurb}</p>
+            </div>
+          );
+        })
+      }
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="mt-16 sm:mt-20" aria-labelledby="faq-heading">
+    <h2 id="faq-heading" class="text-2xl font-bold tracking-tight">{m.faqHeading}</h2>
+    <div class="mt-4">
+      {
+        m.faqs.map((f) => (
+          <details class="group border-t border-hairline-soft">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-base font-semibold [&::-webkit-details-marker]:hidden">
+              {f.q}
+              <svg class="size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 9 6 6 6-6"></path>
+              </svg>
+            </summary>
+            <p class="-mt-1 max-w-3xl pb-4 text-sm leading-relaxed text-body">{f.a}</p>
+          </details>
+        ))
+      }
+    </div>
+  </section>
+
+  <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
+</BaseLayout>

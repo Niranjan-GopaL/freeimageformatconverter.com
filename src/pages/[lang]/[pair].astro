@@ -1,0 +1,19 @@
+---
+import Pair from '../../components/pages/Pair.astro';
+import { allPairs, type Pair as PairType } from '../../lib/formats';
+import { NON_DEFAULT_LOCALES, type Locale } from '../../lib/i18n';
+
+export function getStaticPaths() {
+  const out: { params: { lang: string; pair: string }; props: { locale: Locale; pair: PairType } }[] = [];
+  for (const lang of NON_DEFAULT_LOCALES) {
+    for (const pair of allPairs()) {
+      out.push({ params: { lang, pair: pair.slug }, props: { locale: lang, pair } });
+    }
+  }
+  return out;
+}
+
+const { locale, pair } = Astro.props as { locale: Locale; pair: PairType };
+---
+
+<Pair locale={locale} pair={pair} />

@@ -1,12 +1,13 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { url } from '../lib/path';
 
 const title = 'Contact | Free Image Format Converter';
 const description =
   'Contact freeimageformatconverter.com to report a bug, request a format, or ask a question.';
 ---
 
-<BaseLayout title={title} description={description}>
+<BaseLayout title={title} description={description} path="/contact/" localized={false}>
   <section class="mx-auto max-w-3xl pt-12 sm:pt-16">
     <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Contact</h1>
     <p class="mt-6 text-base leading-relaxed sm:text-lg">
@@ -22,7 +23,7 @@ const description =
     </p>
     <p class="mt-4 text-base leading-relaxed text-body">
       For privacy questions, see our
-      <a href="/privacy-policy/" class="font-semibold underline underline-offset-4">privacy policy</a>.
+      <a href={url('/privacy-policy/')} class="font-semibold underline underline-offset-4">privacy policy</a>.
     </p>
   </section>
 </BaseLayout>

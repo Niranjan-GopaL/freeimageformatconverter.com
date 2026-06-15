@@ -1,72 +1,112 @@
 ---
 import '../styles/global.css';
+import {
+  type Locale,
+  DEFAULT_LOCALE,
+  LOCALES,
+  LOCALE_LABEL,
+  t,
+  localizedUrl,
+  canonicalFor,
+  alternatesFor,
+  pairLabel,
+} from '../lib/i18n';
+import { url, IS_PREVIEW } from '../lib/path';
 
 interface Props {
   title: string;
   description: string;
-  /** Render WebSite + WebApplication JSON-LD (home page only). */
+  locale?: Locale;
+  /** Logical path (leading slash, no locale prefix) for canonical + hreflang. */
+  path?: string;
+  /** Render WebApplication JSON-LD (home page only). */
   home?: boolean;
+  /** False for English-only utility pages: no hreflang, switcher goes home. */
+  localized?: boolean;
 }
 
-const { title, description, home = false } = Astro.props;
+const {
+  title,
+  description,
+  locale = DEFAULT_LOCALE,
+  path = '/',
+  home = false,
+  localized = true,
+} = Astro.props;
+const m = t(locale);
 
-const path = Astro.url.pathname;
-const canonical = new URL(
-  path.endsWith('/') || path.includes('.') ? path : `${path}/`,
-  Astro.site,
-).href;
+const canonical = canonicalFor(locale, path);
+const alternates = localized ? alternatesFor(path) : [];
+// Where the language switcher points: the same page in another locale, or, for
+// English-only utility pages, that locale's home.
+const switchPath = localized ? path : '/';
+
+const OG_LOCALE: Record<Locale, string> = {
+  en: 'en_US',
+  es: 'es_ES',
+  fr: 'fr_FR',
+  de: 'de_DE',
+  pt: 'pt_BR',
+};
+
+const navLinks = [
+  { href: localizedUrl(locale, '/heic-to-jpg/'), label: pairLabel(locale, 'HEIC', 'JPG') },
+  { href: localizedUrl(locale, '/webp-to-png/'), label: pairLabel(locale, 'WebP', 'PNG') },
+  { href: localizedUrl(locale, '/png-to-jpg/'), label: pairLabel(locale, 'PNG', 'JPG') },
+  { href: localizedUrl(locale, '/image-converters/'), label: m.chrome.allConverters },
+];
+
+const footerPopular: [string, string, string][] = [
+  ['/heic-to-jpg/', 'HEIC', 'JPG'],
+  ['/heic-to-png/', 'HEIC', 'PNG'],
+  ['/webp-to-jpg/', 'WebP', 'JPG'],
+  ['/webp-to-png/', 'WebP', 'PNG'],
+  ['/avif-to-jpg/', 'AVIF', 'JPG'],
+  ['/png-to-jpg/', 'PNG', 'JPG'],
+  ['/jpg-to-png/', 'JPG', 'PNG'],
+  ['/png-to-ico/', 'PNG', 'ICO'],
+  ['/svg-to-png/', 'SVG', 'PNG'],
+  ['/jpeg-to-jpg/', 'JPEG', 'JPG'],
+];
+
+// About / Privacy / Contact are English-only utility pages at the site root.
+const utilHref = (p: string) => url(p);
 
 const websiteJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebApplication',
   name: 'Free Image Format Converter',
-  url: Astro.site?.href,
+  url: canonical,
+  inLanguage: locale,
   applicationCategory: 'UtilitiesApplication',
   operatingSystem: 'Any',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-  description:
-    'Free private image converter: HEIC, WebP, AVIF, PNG, JPG, GIF, BMP, SVG and ICO, converted entirely in your browser with no upload.',
+  description: m.home.metaDescription,
 };
-
-const navLinks = [
-  { href: '/heic-to-jpg/', label: 'HEIC to JPG' },
-  { href: '/webp-to-png/', label: 'WebP to PNG' },
-  { href: '/png-to-jpg/', label: 'PNG to JPG' },
-  { href: '/image-converters/', label: 'All converters' },
-];
-
-const footerPopular = [
-  { href: '/heic-to-jpg/', label: 'HEIC to JPG' },
-  { href: '/heic-to-png/', label: 'HEIC to PNG' },
-  { href: '/webp-to-jpg/', label: 'WebP to JPG' },
-  { href: '/webp-to-png/', label: 'WebP to PNG' },
-  { href: '/avif-to-jpg/', label: 'AVIF to JPG' },
-  { href: '/png-to-jpg/', label: 'PNG to JPG' },
-  { href: '/jpg-to-png/', label: 'JPG to PNG' },
-  { href: '/png-to-ico/', label: 'PNG to ICO' },
-  { href: '/svg-to-png/', label: 'SVG to PNG' },
-  { href: '/jpeg-to-jpg/', label: 'JPEG to JPG' },
-];
 
 const year = new Date().getFullYear();
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={m.htmlLang}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {IS_PREVIEW && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={canonical} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="sitemap" href="/sitemap-index.xml" />
+    {alternates.map((a) => <link rel="alternate" hreflang={a.hreflang} href={a.href} />)}
+    <link rel="icon" type="image/svg+xml" href={url('/favicon.svg')} />
+    <link rel="apple-touch-icon" href={url('/favicon.svg')} />
+    <link rel="sitemap" href={url('/sitemap-index.xml')} />
     <meta name="theme-color" content="#ffffff" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Free Image Format Converter" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={OG_LOCALE[locale]} />
     <meta name="twitter:card" content="summary" />
     <script is:inline>
       (function () {
@@ -87,19 +127,20 @@ const year = new Date().getFullYear();
       href="#main"
       class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-canvas"
     >
-      Skip to content
+      {m.chrome.skip}
     </a>
 
     <header class="sticky top-0 z-40 border-b border-hairline-soft bg-canvas">
       <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:h-20">
-        <a href="/" class="flex items-center gap-2 text-base font-bold tracking-tight sm:text-lg" translate="no">
+        <a href={localizedUrl(locale, '/')} class="flex items-center gap-2 text-base font-bold tracking-tight sm:text-lg" translate="no">
           <svg class="size-7 text-primary" aria-hidden="true" viewBox="0 0 32 32" fill="none">
             <rect x="2" y="2" width="28" height="28" rx="8" fill="currentColor"></rect>
-            <path d="M9 20l4-5 3 3.5L19 15l4 5H9z" fill="#fff"></path>
-            <circle cx="12" cy="11" r="2" fill="#fff"></circle>
+            <circle cx="11.4" cy="11.4" r="2.4" fill="#fff"></circle>
+            <path d="M6 23.2l5.1-6.2a1.1 1.1 0 0 1 1.64-.05L16.4 21l2.2-2.6a1.1 1.1 0 0 1 1.67.02L26 23.2z" fill="#fff"></path>
           </svg>
           <span class="max-[360px]:hidden">Image Format Converter</span>
         </a>
+
         <nav aria-label="Primary" class="max-md:hidden">
           <ul class="flex items-center gap-1">
             {
@@ -113,11 +154,58 @@ const year = new Date().getFullYear();
             }
           </ul>
         </nav>
+
         <div class="flex items-center gap-2">
+          <!-- Language switcher -->
+          <details id="lang-switcher" class="relative">
+            <summary
+              class="flex h-10 cursor-pointer list-none items-center gap-1.5 rounded-full bg-strong px-3 text-sm font-semibold transition-colors hover:bg-hairline-soft [&::-webkit-details-marker]:hidden"
+              aria-label={m.chrome.language}
+            >
+              <svg class="size-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path>
+              </svg>
+              <span class="uppercase">{locale}</span>
+            </summary>
+            <ul class="absolute right-0 z-50 mt-2 min-w-40 overflow-hidden rounded-md border border-hairline bg-canvas py-1 shadow-card">
+              {
+                LOCALES.map((loc) => (
+                  <li>
+                    <a
+                      href={localizedUrl(loc, switchPath)}
+                      hreflang={loc}
+                      lang={loc}
+                      aria-current={loc === locale ? 'true' : undefined}
+                      class:list={[
+                        'block px-4 py-2 text-sm hover:bg-soft',
+                        loc === locale ? 'font-bold text-primary' : 'font-medium',
+                      ]}
+                    >
+                      {LOCALE_LABEL[loc]}
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+          </details>
+
+          <button
+            id="shortcuts-toggle"
+            type="button"
+            aria-label={m.chrome.shortcutsBtn}
+            class="hidden size-10 items-center justify-center rounded-full bg-strong transition-colors hover:bg-hairline-soft sm:flex"
+          >
+            <svg class="size-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+              <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"></path>
+            </svg>
+          </button>
+
           <button
             id="theme-toggle"
             type="button"
-            aria-label="Toggle dark mode"
+            aria-label={m.chrome.toggleTheme}
             class="flex size-10 items-center justify-center rounded-full bg-strong transition-colors hover:bg-hairline-soft"
           >
             <svg class="icon-moon size-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -128,10 +216,11 @@ const year = new Date().getFullYear();
               <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
             </svg>
           </button>
+
           <button
             id="menu-toggle"
             type="button"
-            aria-label="Open menu"
+            aria-label={m.chrome.openMenu}
             aria-expanded="false"
             aria-controls="mobile-menu"
             class="flex size-10 items-center justify-center rounded-full bg-strong transition-colors hover:bg-hairline-soft md:hidden"
@@ -165,57 +254,82 @@ const year = new Date().getFullYear();
       <div class="mx-auto max-w-6xl px-4 py-12">
         <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
           <div>
-            <h2 class="text-base font-semibold">Popular conversions</h2>
+            <h2 class="text-base font-semibold">{m.chrome.footerPopularHeading}</h2>
             <ul class="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
               {
-                footerPopular.map((l) => (
+                footerPopular.map(([slug, from, to]) => (
                   <li>
-                    <a class="text-body hover:underline" href={l.href}>{l.label}</a>
+                    <a class="text-body hover:underline" href={localizedUrl(locale, slug)}>
+                      {pairLabel(locale, from, to)}
+                    </a>
                   </li>
                 ))
               }
             </ul>
           </div>
           <div>
-            <h2 class="text-base font-semibold">Why this converter</h2>
+            <h2 class="text-base font-semibold">{m.chrome.footerWhyHeading}</h2>
             <ul class="mt-4 space-y-2 text-sm text-body">
-              <li>Files never leave your device</li>
-              <li>No sign-up, no file limits, no watermarks</li>
-              <li>Batch convert and download as ZIP</li>
-              <li>Works offline once the page is loaded</li>
+              {m.chrome.footerWhy.map((w) => <li>{w}</li>)}
             </ul>
           </div>
           <div>
-            <h2 class="text-base font-semibold">Site</h2>
+            <h2 class="text-base font-semibold">{m.chrome.footerSiteHeading}</h2>
             <ul class="mt-4 space-y-2 text-sm">
-              <li><a class="text-body hover:underline" href="/image-converters/">All converters</a></li>
-              <li><a class="text-body hover:underline" href="/about/">About</a></li>
-              <li><a class="text-body hover:underline" href="/privacy-policy/">Privacy policy</a></li>
-              <li><a class="text-body hover:underline" href="/contact/">Contact</a></li>
+              <li><a class="text-body hover:underline" href={localizedUrl(locale, '/image-converters/')}>{m.chrome.allConverters}</a></li>
+              <li><a class="text-body hover:underline" href={utilHref('/about/')}>{m.chrome.about}</a></li>
+              <li><a class="text-body hover:underline" href={utilHref('/privacy-policy/')}>{m.chrome.privacy}</a></li>
+              <li><a class="text-body hover:underline" href={utilHref('/contact/')}>{m.chrome.contact}</a></li>
             </ul>
           </div>
         </div>
         <p class="mt-10 border-t border-hairline-soft pt-6 text-[13px] text-muted">
-          © {year} freeimageformatconverter.com · All conversions run locally in your browser; we
-          never receive, store, or see your files.
+          © {year} freeimageformatconverter.com · {m.chrome.legal}
         </p>
       </div>
     </footer>
 
+    <!-- Keyboard shortcuts help -->
+    <div
+      id="shortcuts-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shortcuts-title"
+      hidden
+      class="fixed inset-0 z-50 flex items-center justify-center p-4"
+    >
+      <div id="shortcuts-backdrop" class="absolute inset-0 bg-[var(--t-scrim)]"></div>
+      <div class="relative w-full max-w-md rounded-lg border border-hairline bg-canvas p-6 shadow-card">
+        <div class="flex items-start justify-between gap-4">
+          <h2 id="shortcuts-title" class="text-lg font-bold tracking-tight">{m.shortcuts.title}</h2>
+          <button id="shortcuts-close" type="button" aria-label={m.shortcuts.close} class="-m-1.5 flex size-8 items-center justify-center rounded-full text-muted hover:bg-soft hover:text-ink">
+            <svg class="size-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </div>
+        <p class="mt-1.5 text-sm text-muted">{m.shortcuts.intro}</p>
+        <dl class="mt-4 divide-y divide-hairline-soft">
+          {
+            m.shortcuts.rows.map((r) => (
+              <div class="flex items-center justify-between gap-4 py-2.5">
+                <dt class="text-sm text-body">{r.label}</dt>
+                <dd>
+                  <kbd class="rounded-xs border border-hairline bg-soft px-2 py-1 text-xs font-semibold">{r.keys}</kbd>
+                </dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </div>
+
     <style>
-      html[data-theme='dark'] .icon-sun {
-        display: block;
-      }
-      html[data-theme='dark'] .icon-moon {
-        display: none;
-      }
-      html:not([data-theme='dark']) .icon-sun {
-        display: none;
-      }
+      html[data-theme='dark'] .icon-sun { display: block; }
+      html[data-theme='dark'] .icon-moon { display: none; }
+      html:not([data-theme='dark']) .icon-sun { display: none; }
     </style>
 
     <script>
-      const themeBtn = document.getElementById('theme-toggle');
+      /* ---- Theme ---- */
       const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
       function syncThemeMeta() {
         if (themeMeta)
@@ -223,7 +337,7 @@ const year = new Date().getFullYear();
             document.documentElement.dataset.theme === 'dark' ? '#161616' : '#ffffff';
       }
       syncThemeMeta();
-      themeBtn?.addEventListener('click', () => {
+      function toggleTheme() {
         const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
         document.documentElement.dataset.theme = next;
         try {
@@ -232,16 +346,77 @@ const year = new Date().getFullYear();
           /* private mode */
         }
         syncThemeMeta();
-      });
+      }
+      document.getElementById('theme-toggle')?.addEventListener('click', toggleTheme);
 
+      /* ---- Mobile menu ---- */
       const menuBtn = document.getElementById('menu-toggle');
       const menu = document.getElementById('mobile-menu');
       menuBtn?.addEventListener('click', () => {
-        const open = menu!.hidden;
-        menu!.hidden = !open;
+        const open = (menu as HTMLElement).hidden;
+        (menu as HTMLElement).hidden = !open;
         menuBtn.setAttribute('aria-expanded', String(open));
-        menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
       });
+
+      /* ---- Language switcher: close on outside click ---- */
+      const lang = document.getElementById('lang-switcher') as HTMLDetailsElement | null;
+      document.addEventListener('click', (e) => {
+        if (lang && lang.open && !lang.contains(e.target as Node)) lang.open = false;
+      });
+
+      /* ---- Keyboard shortcuts ---- */
+      const dialog = document.getElementById('shortcuts-dialog') as HTMLElement;
+      function setHelp(open: boolean) {
+        dialog.hidden = !open;
+      }
+      document.getElementById('shortcuts-toggle')?.addEventListener('click', () => setHelp(true));
+      document.getElementById('shortcuts-close')?.addEventListener('click', () => setHelp(false));
+      document.getElementById('shortcuts-backdrop')?.addEventListener('click', () => setHelp(false));
+
+      document.addEventListener('keydown', (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const el = e.target as HTMLElement;
+        const tag = el.tagName;
+        const typing = el.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+        const k = e.key;
+
+        if (k === 'Escape') {
+          if (!dialog.hidden) setHelp(false);
+          return;
+        }
+        if (typing) return;
+        if (k === '?') {
+          setHelp(dialog.hidden);
+          e.preventDefault();
+          return;
+        }
+        if (!dialog.hidden) return; // when help open, ignore the rest
+        if (k === 'd' || k === 'D') {
+          toggleTheme();
+          e.preventDefault();
+          return;
+        }
+        const conv = document.getElementById('converter');
+        if (!conv) return;
+        const fire = (name: string, detail?: unknown) => {
+          window.dispatchEvent(new CustomEvent(name, { detail }));
+          e.preventDefault();
+        };
+        if (k === 'u' || k === 'U') {
+          (document.getElementById('cv-input') as HTMLElement)?.click();
+          e.preventDefault();
+        } else if (k === 'c' || k === 'C') fire('cv:convert');
+        else if (k === 'z' || k === 'Z') fire('cv:zip');
+        else if (k === 'x' || k === 'X') fire('cv:clear');
+        else if (k === '+' || k === '=') fire('cv:quality', 5);
+        else if (k === '-' || k === '_') fire('cv:quality', -5);
+        else if (k >= '1' && k <= '6') fire('cv:target', Number(k) - 1);
+      });
+
+      /* Reveal the shortcuts button only where a keyboard is likely. */
+      if (matchMedia('(pointer: fine)').matches) {
+        document.getElementById('shortcuts-toggle')?.classList.remove('hidden');
+      }
     </script>
   </body>
 </html>

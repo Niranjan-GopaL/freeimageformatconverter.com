@@ -1,0 +1,168 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Converter from '../Converter.astro';
+import { allPairs, type Pair } from '../../lib/formats';
+import { type Locale, t, localizedUrl, canonicalFor, pairLabel } from '../../lib/i18n';
+import { descriptionFor, faqsFor, introFor, stepsFor, titleFor } from '../../lib/copy';
+
+interface Props {
+  locale: Locale;
+  pair: Pair;
+}
+const { locale, pair } = Astro.props;
+const { from, to } = pair;
+const m = t(locale).pair;
+const path = `/${pair.slug}/`;
+
+const title = titleFor(pair, locale);
+const description = descriptionFor(pair, locale);
+const intro = introFor(pair, locale);
+const steps = stepsFor(pair, locale);
+const faqs = faqsFor(pair, locale);
+
+const siblings = allPairs();
+const sameSource = siblings.filter((p) => p.from.id === from.id && p.to.id !== to.id);
+const sameTarget = siblings.filter((p) => p.to.id === to.id && p.from.id !== from.id).slice(0, 10);
+
+const crumbs = [
+  { href: localizedUrl(locale, '/'), label: m.crumbHome },
+  { href: localizedUrl(locale, '/image-converters/'), label: m.crumbConverters },
+  { href: localizedUrl(locale, path), label: pairLabel(locale, from.name, to.name) },
+];
+
+const breadcrumbJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: crumbs.map((c, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: c.label,
+    item: i === 0 ? canonicalFor(locale, '/') : i === 1 ? canonicalFor(locale, '/image-converters/') : canonicalFor(locale, path),
+  })),
+};
+
+const howToJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'HowTo',
+  name: m.stepsHeading(from.name, to.name),
+  inLanguage: locale,
+  step: steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, text: s })),
+};
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout title={title} description={description} locale={locale} path={path}>
+  <nav aria-label="Breadcrumb" class="pt-6">
+    <ol class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-muted">
+      {
+        crumbs.map((c, i) =>
+          i === crumbs.length - 1 ? (
+            <li aria-current="page">{c.label}</li>
+          ) : (
+            <li class="flex items-center gap-2">
+              <a class="hover:underline" href={c.href}>{c.label}</a>
+              <span aria-hidden="true">/</span>
+            </li>
+          ),
+        )
+      }
+    </ol>
+  </nav>
+
+  <section class="pt-6 text-center sm:pt-10">
+    <h1 class="mx-auto max-w-3xl text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+      {m.heroH1(from.name, to.name)}
+    </h1>
+    <p class="mx-auto mt-3 max-w-2xl text-base text-body sm:text-lg">{m.heroSub(from.name)}</p>
+  </section>
+
+  <div class="mt-8">
+    <Converter from={from.id} to={to.id} locale={locale} />
+  </div>
+
+  <section class="mx-auto mt-14 max-w-3xl sm:mt-16">
+    {intro.map((para, i) => <p class={i === 0 ? 'text-base leading-relaxed' : 'mt-4 text-base leading-relaxed text-body'}>{para}</p>)}
+  </section>
+
+  <section class="mx-auto mt-12 max-w-3xl" aria-labelledby="steps-heading">
+    <h2 id="steps-heading" class="text-2xl font-bold tracking-tight">{m.stepsHeading(from.name, to.name)}</h2>
+    <ol class="mt-5 space-y-4">
+      {
+        steps.map((s, i) => (
+          <li class="flex gap-3.5">
+            <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-on-primary">
+              {i + 1}
+            </span>
+            <p class="text-base leading-relaxed text-body">{s}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="mx-auto mt-12 max-w-3xl" aria-labelledby="faq-heading">
+    <h2 id="faq-heading" class="text-2xl font-bold tracking-tight">{m.faqsHeading(from.name, to.name)}</h2>
+    <div class="mt-3">
+      {
+        faqs.map((f) => (
+          <details class="group border-t border-hairline-soft">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-base font-semibold [&::-webkit-details-marker]:hidden">
+              {f.q}
+              <svg class="size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 9 6 6 6-6"></path>
+              </svg>
+            </summary>
+            <p class="-mt-1 pb-4 text-sm leading-relaxed text-body">{f.a}</p>
+          </details>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="mt-14" aria-labelledby="related-heading">
+    <h2 id="related-heading" class="text-2xl font-bold tracking-tight">{m.relatedHeading}</h2>
+    <div class="mt-5 grid gap-8 sm:grid-cols-2">
+      <div>
+        <h3 class="text-sm font-semibold text-muted">{m.relatedFrom(from.name)}</h3>
+        <ul class="mt-3 flex flex-wrap gap-2">
+          {
+            sameSource.map((p) => (
+              <li>
+                <a href={localizedUrl(locale, `/${p.slug}/`)} class="block rounded-full border border-hairline px-3.5 py-2 text-sm font-medium transition-colors hover:bg-soft">
+                  {pairLabel(locale, p.from.name, p.to.name)}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div>
+        <h3 class="text-sm font-semibold text-muted">{m.relatedTo(to.name)}</h3>
+        <ul class="mt-3 flex flex-wrap gap-2">
+          {
+            sameTarget.map((p) => (
+              <li>
+                <a href={localizedUrl(locale, `/${p.slug}/`)} class="block rounded-full border border-hairline px-3.5 py-2 text-sm font-medium transition-colors hover:bg-soft">
+                  {pairLabel(locale, p.from.name, p.to.name)}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <script type="application/ld+json" set:html={JSON.stringify(breadcrumbJsonLd)} />
+  <script type="application/ld+json" set:html={JSON.stringify(howToJsonLd)} />
+  <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
+</BaseLayout>

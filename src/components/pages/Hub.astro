@@ -1,0 +1,50 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { FORMATS, INPUT_IDS, allPairs, formatCopy } from '../../lib/formats';
+import { type Locale, t, localizedUrl, pairLabel } from '../../lib/i18n';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const m = t(locale).hub;
+
+const pairs = allPairs();
+const groups = INPUT_IDS.map((id) => ({
+  format: FORMATS[id],
+  pairs: pairs.filter((p) => p.from.id === id),
+}));
+---
+
+<BaseLayout title={m.metaTitle} description={m.metaDescription} locale={locale} path="/image-converters/">
+  <section class="pt-10 sm:pt-14">
+    <h1 class="text-3xl font-bold tracking-tight text-balance sm:text-4xl">{m.h1}</h1>
+    <p class="mt-4 max-w-3xl text-base text-body sm:text-lg">
+      {m.intro(pairs.length)}{' '}
+      <a href={localizedUrl(locale, '/')} class="font-semibold underline underline-offset-4">{m.universalLinkText}</a>.
+    </p>
+  </section>
+
+  {
+    groups.map((g) => (
+      <section class="mt-12" aria-label={g.format.name}>
+        <h2 class="text-xl font-bold tracking-tight">
+          {m.groupHeading(g.format.name, formatCopy(locale, g.format.id).longName)}
+        </h2>
+        <p class="mt-2 max-w-3xl text-sm leading-relaxed text-body">{formatCopy(locale, g.format.id).why}</p>
+        <ul class="mt-4 flex flex-wrap gap-2">
+          {g.pairs.map((p) => (
+            <li>
+              <a
+                href={localizedUrl(locale, `/${p.slug}/`)}
+                class="block rounded-full border border-hairline px-3.5 py-2 text-sm font-medium transition-colors hover:bg-soft"
+              >
+                {pairLabel(locale, p.from.name, p.to.name)}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</BaseLayout>
